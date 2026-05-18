@@ -260,7 +260,7 @@ describe('UAP Session Bridge — Error Handling', () => {
 
     expect(warnSpy).toHaveBeenCalledTimes(1);
     expect(warnSpy).toHaveBeenCalledWith(
-      expect.stringContaining('[UnifiedActivationPipeline] SYNAPSE session write failed:')
+      expect.stringContaining('[UnifiedActivationPipeline] SYNAPSE session write failed:'),
     );
 
     warnSpy.mockRestore();
@@ -547,8 +547,9 @@ describe('UAP Session Bridge — Timing Budget', () => {
     // Clean up skip tmpdir
     fs.rmSync(skipCtx.projectRoot, { recursive: true, force: true });
 
+    const timingJitterTolerance = process.platform === 'win32' ? 5 : 1;
     expect(skipMetrics.loaders.synapseSession.duration).toBeLessThanOrEqual(
-      writeMetrics.loaders.synapseSession.duration + 1 // +1ms tolerance
+      writeMetrics.loaders.synapseSession.duration + timingJitterTolerance,
     );
   });
 });

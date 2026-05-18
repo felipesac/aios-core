@@ -6,9 +6,14 @@ const {
   extractEntityId,
   extractKeywords,
   extractPurpose,
+  looksLikePlaceholder,
+  syncSelfRegistryEntry,
   detectDependencies,
   extractYamlDependencies,
   extractMarkdownCrossReferences,
+  resolveEntityId,
+  toScopedEntityId,
+  findScanConfigForPath,
   computeChecksum,
   scanCategory,
   resolveUsedBy,
@@ -33,6 +38,83 @@ describe('populate-entity-registry (AC: 3, 4, 12)', () => {
       expect(extractEntityId('/foo/bar/my-task.md')).toBe('my-task');
       expect(extractEntityId('/foo/bar/script.js')).toBe('script');
       expect(extractEntityId('template.yaml')).toBe('template');
+    });
+  });
+
+  describe('resolveEntityId()', () => {
+    const modulesConfig = {
+      category: 'modules',
+      basePath: '.aiox-core/core',
+      glob: '**/*.{js,mjs}',
+      type: 'module',
+    };
+    const repoRoot = '/repo';
+
+    it('keeps basename ID when there is no collision', () => {
+      const filePath = '/repo/.aiox-core/core/errors/constants.js';
+
+      expect(resolveEntityId(filePath, modulesConfig, {}, repoRoot)).toBe('constants');
+    });
+
+    it('keeps basename ID when the existing entity points to the same path', () => {
+      const filePath = '/repo/.aiox-core/core/index.js';
+      const existing = {
+        index: {
+          path: '.aiox-core/core/index.js',
+        },
+      };
+
+      expect(resolveEntityId(filePath, modulesConfig, existing, repoRoot)).toBe('index');
+    });
+
+    it('uses a path-scoped ID when basename belongs to a different path', () => {
+      const filePath = '/repo/.aiox-core/core/errors/index.js';
+      const existing = {
+        index: {
+          path: '.aiox-core/core/index.js',
+        },
+      };
+
+      expect(resolveEntityId(filePath, modulesConfig, existing, repoRoot)).toBe('errors-index');
+    });
+
+    it('adds a numeric suffix when the scoped ID is also occupied by another path', () => {
+      const filePath = '/repo/.aiox-core/core/errors/index.js';
+      const existing = {
+        index: {
+          path: '.aiox-core/core/index.js',
+        },
+        'errors-index': {
+          path: '.aiox-core/core/other/index.js',
+        },
+      };
+
+      expect(resolveEntityId(filePath, modulesConfig, existing, repoRoot)).toBe('errors-index-2');
+    });
+  });
+
+  describe('toScopedEntityId()', () => {
+    it('derives deterministic path-scoped IDs from the category base path', () => {
+      const config = {
+        category: 'modules',
+        basePath: '.aiox-core/core',
+        glob: '**/*.{js,mjs}',
+        type: 'module',
+      };
+
+      expect(toScopedEntityId('/repo/.aiox-core/core/errors/index.js', config, '/repo')).toBe('errors-index');
+      expect(toScopedEntityId('/repo/.aiox-core/core/code-intel/helpers/creation-helper.js', config, '/repo')).toBe(
+        'code-intel-helpers-creation-helper',
+      );
+    });
+  });
+
+  describe('findScanConfigForPath()', () => {
+    it('matches scan config only on directory boundaries', () => {
+      const repoRoot = '/repo';
+
+      expect(findScanConfigForPath('/repo/.aiox-core/core/errors/index.js', repoRoot)?.category).toBe('modules');
+      expect(findScanConfigForPath('/repo/.aiox-core/corex/errors/index.js', repoRoot)).toBeNull();
     });
   });
 
@@ -75,10 +157,22 @@ describe('populate-entity-registry (AC: 3, 4, 12)', () => {
       expect(purpose).toBe('This is the purpose line.');
     });
 
-    it('extracts from description field', () => {
-      const content = 'description: My awesome description here';
+    it('extracts from YAML frontmatter `description:` field', () => {
+      const content = '---\ndescription: My awesome description here\nversion: 1.0\n---\n\n# Title';
       const purpose = extractPurpose(content, '/test.md');
       expect(purpose).toBe('My awesome description here');
+    });
+
+    it('handles quoted YAML frontmatter description', () => {
+      const content = '---\ndescription: "A quoted description"\n---\n\n# Title';
+      const purpose = extractPurpose(content, '/test.md');
+      expect(purpose).toBe('A quoted description');
+    });
+
+    it('falls back to ## Overview when no Purpose section', () => {
+      const content = '# Title\n\n## Overview\n\nThis guide walks you through X.\n\n## Other';
+      const purpose = extractPurpose(content, '/test.md');
+      expect(purpose).toBe('This guide walks you through X.');
     });
 
     it('falls back to header', () => {
@@ -97,6 +191,190 @@ describe('populate-entity-registry (AC: 3, 4, 12)', () => {
       const purpose = extractPurpose(longPurpose, '/test.md');
       expect(purpose.length).toBeLessThanOrEqual(200);
     });
+
+    // Regression test for the bug that motivated the priority-chain refactor:
+    // a body-level `description:` line inside example output or a code block
+    // used to be matched and treated as the doc's purpose. That was the source
+    // of `component-creation-guide.md` getting "Analyzes provided dataset" as
+    // its purpose (which was example installer transcript output, not a real
+    // description of the guide).
+    it('does NOT match body-level `description:` outside frontmatter', () => {
+      const content = [
+        '# Component Creation Guide',
+        '',
+        '## Overview',
+        '',
+        'This guide walks you through creating components.',
+        '',
+        '## Example Output',
+        '',
+        '```',
+        '? Task description: Analyzes provided dataset to identify patterns',
+        '```',
+      ].join('\n');
+      const purpose = extractPurpose(content, '/test.md');
+      // Should pick up Overview section, NOT the body-level "description:"
+      expect(purpose).toBe('This guide walks you through creating components.');
+      expect(purpose).not.toContain('Analyzes');
+    });
+
+    it('does NOT extract from `description:` lines without YAML frontmatter delimiters', () => {
+      const content = 'description: This should not be matched\n\n# Title';
+      const purpose = extractPurpose(content, '/test.md');
+      // No `---` delimiters → not frontmatter → falls through to `# Title`
+      expect(purpose).toBe('Title');
+      expect(purpose).not.toContain('This should not');
+    });
+
+    // Regression: unfilled template placeholders / JS literals should be
+    // skipped through the priority chain, not adopted as the purpose.
+    it('skips placeholder `{Brief description}` in frontmatter and falls through to header', () => {
+      const content = '---\ndescription: "{Brief description of what this task does}"\n---\n\n# Real Task Title';
+      const purpose = extractPurpose(content, '/test.md');
+      expect(purpose).toBe('Real Task Title');
+    });
+
+    it('skips `{{HANDLEBAR}}` in Purpose section and falls through to header', () => {
+      const content = '# Real Title\n\n## Purpose\n\n{{TASK_TITLE}}';
+      const purpose = extractPurpose(content, '/test.md');
+      expect(purpose).toBe('Real Title');
+    });
+
+    it('skips JS template literal `${var}` placeholders and falls through to fallback', () => {
+      const content = '# ${name} Activator';
+      const purpose = extractPurpose(content, '/some/path/test.md');
+      expect(purpose).toContain('test.md');
+    });
+
+    it('falls through ALL placeholders to file-path fallback when nothing real exists', () => {
+      const content = '---\ndescription: "{One-line description}"\n---\n\n## Purpose\n\n{{var}}\n\n# *${taskName}';
+      const purpose = extractPurpose(content, '/some/path/orphan.md');
+      expect(purpose).toContain('orphan.md');
+    });
+  });
+
+  describe('looksLikePlaceholder()', () => {
+    it('detects single `{Title}` placeholder', () => {
+      expect(looksLikePlaceholder('{Brief description of what this task does}')).toBe(true);
+      expect(looksLikePlaceholder('{One-line description}')).toBe(true);
+    });
+
+    it('detects `{{handlebars}}` placeholders', () => {
+      expect(looksLikePlaceholder('{{TASK_TITLE}}')).toBe(true);
+      expect(looksLikePlaceholder('{{var}}')).toBe(true);
+    });
+
+    it('detects `${...}` JS template literals', () => {
+      expect(looksLikePlaceholder('${context.componentName}')).toBe(true);
+      expect(looksLikePlaceholder('*${taskName.replace(/-/g, "-")}')).toBe(true);
+    });
+
+    it('detects dominant interpolation (>30% of string)', () => {
+      expect(
+        looksLikePlaceholder(
+          '${icon} @${id} — ${name}${archetype !== \'Specialist\' ? ` (${archetype})` : \'\'} | ${title}',
+        ),
+      ).toBe(true);
+    });
+
+    it('does NOT flag normal prose containing curly braces', () => {
+      // CSS-like content with single { is fine if not a placeholder pattern.
+      expect(looksLikePlaceholder('Manage feature flags with { enabled: true } syntax')).toBe(false);
+    });
+
+    it('does NOT flag prose with a single `${name}` interpolation mention', () => {
+      // < 30% interpolation, dominated by real prose.
+      expect(
+        looksLikePlaceholder(
+          'Use this skill when the operator wants to send a message ${variable not present}',
+        ),
+      ).toBe(false);
+    });
+
+    it('does NOT flag empty / whitespace strings (caller handles)', () => {
+      expect(looksLikePlaceholder('')).toBe(false);
+      expect(looksLikePlaceholder('   ')).toBe(false);
+      expect(looksLikePlaceholder(null)).toBe(false);
+      expect(looksLikePlaceholder(undefined)).toBe(false);
+    });
+
+    it('does NOT flag real descriptive prose', () => {
+      expect(
+        looksLikePlaceholder('Generate user stories from product requirements documents'),
+      ).toBe(false);
+      expect(looksLikePlaceholder('Validation summary')).toBe(false);
+    });
+  });
+
+  describe('syncSelfRegistryEntry()', () => {
+    const SELF_PATH = '.aiox-core/data/entity-registry.yaml';
+    const SENTINEL = 'sha256:<self-reference>';
+
+    it('updates lastVerified and checksum on the self-entry when path matches', () => {
+      const registry = {
+        entities: {
+          data: {
+            'entity-registry': {
+              path: SELF_PATH,
+              checksum: 'sha256:stale-old-hash-1234567890abcdef',
+              lastVerified: '2026-01-01T00:00:00.000Z',
+              purpose: 'Entity at .aiox-core/data/entity-registry.yaml',
+            },
+          },
+        },
+      };
+      const newTimestamp = '2026-05-17T15:00:00.000Z';
+
+      syncSelfRegistryEntry(registry, newTimestamp, SENTINEL);
+
+      expect(registry.entities.data['entity-registry'].lastVerified).toBe(newTimestamp);
+      expect(registry.entities.data['entity-registry'].checksum).toBe(SENTINEL);
+    });
+
+    it('does NOT mutate entries whose path is different (other entity-registry pointing to .js module)', () => {
+      const registry = {
+        entities: {
+          data: {
+            'entity-registry': {
+              path: '.aiox-core/core/doctor/checks/entity-registry.js',
+              checksum: 'sha256:legitimate-js-module-hash-do-not-touch',
+              lastVerified: '2026-01-01T00:00:00.000Z',
+            },
+          },
+        },
+      };
+      const newTimestamp = '2026-05-17T15:00:00.000Z';
+
+      syncSelfRegistryEntry(registry, newTimestamp, SENTINEL);
+
+      expect(registry.entities.data['entity-registry'].checksum).toBe(
+        'sha256:legitimate-js-module-hash-do-not-touch',
+      );
+      expect(registry.entities.data['entity-registry'].lastVerified).toBe('2026-01-01T00:00:00.000Z');
+    });
+
+    it('is a no-op when entities.data does not exist', () => {
+      const registry = { entities: { agents: { foo: { path: 'irrelevant' } } } };
+      expect(() => syncSelfRegistryEntry(registry, '2026-05-17T15:00:00.000Z', SENTINEL)).not.toThrow();
+    });
+
+    it('is a no-op when self-entry is missing', () => {
+      const registry = {
+        entities: {
+          data: {
+            'some-other-data': { path: '.aiox-core/data/something.yaml', checksum: 'sha256:keep' },
+          },
+        },
+      };
+      syncSelfRegistryEntry(registry, '2026-05-17T15:00:00.000Z', SENTINEL);
+      // Other entries unchanged
+      expect(registry.entities.data['some-other-data'].checksum).toBe('sha256:keep');
+    });
+
+    it('is a no-op when registry is malformed (missing entities)', () => {
+      expect(() => syncSelfRegistryEntry({}, '2026-05-17T15:00:00.000Z', SENTINEL)).not.toThrow();
+      expect(() => syncSelfRegistryEntry(null, '2026-05-17T15:00:00.000Z', SENTINEL)).not.toThrow();
+    });
   });
 
   describe('detectDependencies()', () => {
@@ -105,6 +383,16 @@ describe('populate-entity-registry (AC: 3, 4, 12)', () => {
       const deps = detectDependencies(content, 'main');
       expect(deps).toContain('foo-module');
       expect(deps).toContain('bar');
+    });
+
+    it('resolves relative directory index dependencies to scoped entity ids', () => {
+      const content = "const { normalizeError } = require('../errors');";
+      const currentFilePath = path.resolve(__dirname, '../../../.aiox-core/core/synapse/engine.js');
+
+      const deps = detectDependencies(content, 'synapse-engine', false, currentFilePath);
+
+      expect(deps).toContain('errors-index');
+      expect(deps).not.toContain('errors');
     });
 
     it('detects import dependencies', () => {
@@ -208,8 +496,8 @@ describe('populate-entity-registry (AC: 3, 4, 12)', () => {
   });
 
   describe('SCAN_CONFIG (NOG-16A AC1)', () => {
-    it('has 14 categories (10 existing + 4 new)', () => {
-      expect(SCAN_CONFIG).toHaveLength(14);
+    it('has 15 categories (10 existing + 4 NOG-16A + 1 core-docs)', () => {
+      expect(SCAN_CONFIG).toHaveLength(15);
       const categories = SCAN_CONFIG.map((c) => c.category);
       expect(categories).toContain('workflows');
       expect(categories).toContain('utils');
@@ -218,6 +506,7 @@ describe('populate-entity-registry (AC: 3, 4, 12)', () => {
       expect(categories).toContain('infra-tools');
       expect(categories).toContain('product-checklists');
       expect(categories).toContain('product-data');
+      expect(categories).toContain('core-docs');
     });
 
     it('preserves all 10 original categories', () => {
@@ -241,6 +530,11 @@ describe('populate-entity-registry (AC: 3, 4, 12)', () => {
 
       const productData = SCAN_CONFIG.find((c) => c.category === 'product-data');
       expect(productData.type).toBe('data');
+
+      const coreDocs = SCAN_CONFIG.find((c) => c.category === 'core-docs');
+      expect(coreDocs.type).toBe('docs');
+      expect(coreDocs.basePath).toContain('core/docs');
+      expect(coreDocs.glob).toBe('**/*.md');
     });
   });
 
@@ -805,8 +1099,8 @@ describe('populate-entity-registry (AC: 3, 4, 12)', () => {
     });
   });
 
-  describe('duplicate detection (AC: 12)', () => {
-    it('scanCategory skips duplicate entity IDs with warning', () => {
+  describe('duplicate-safe IDs (AC: 12)', () => {
+    it('scanCategory returns unique entity IDs', () => {
       const warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {});
 
       const result = scanCategory({
@@ -823,11 +1117,10 @@ describe('populate-entity-registry (AC: 3, 4, 12)', () => {
       const uniqueIds = new Set(ids);
       expect(ids.length).toBe(uniqueIds.size);
 
-      // Verify that duplicates are logged (if any were found)
+      // Collision-safe IDs keep returned keys unique even when filenames repeat.
       const dupWarnings = warnSpy.mock.calls.filter(
         (call) => typeof call[0] === 'string' && call[0].includes('Duplicate entity ID'),
       );
-      // All returned IDs are unique — any duplicates found would have been warned about
       expect(dupWarnings.length + ids.length).toBeGreaterThanOrEqual(ids.length);
 
       warnSpy.mockRestore();
