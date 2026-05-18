@@ -1,6 +1,6 @@
 metadata:
   version: 1.0.0
-  lastUpdated: '2026-05-18T16:26:51.453Z'
+  lastUpdated: '2026-05-18T20:48:56.208Z'
   entityCount: 820
   checksumAlgorithm: sha256
   resolutionRate: 100
@@ -40,7 +40,6 @@ entities:
         - advanced-elicitation
       usedBy:
         - aiox-master
-        - analyst
       dependencies: []
       externalDeps: []
       plannedDeps:
@@ -173,8 +172,7 @@ entities:
         - analyze
         - performance
         - 'task:'
-      usedBy:
-        - data-engineer
+      usedBy: []
       dependencies: []
       externalDeps: []
       plannedDeps:
@@ -784,7 +782,6 @@ entities:
         - aiox-master
         - pm
         - po
-        - sm
       dependencies:
         - change-checklist
       externalDeps: []
@@ -869,9 +866,7 @@ entities:
         - creates
       usedBy:
         - aiox-master
-        - analyst
         - architect
-        - data-engineer
         - pm
       dependencies:
         - component-generator.js
@@ -903,9 +898,7 @@ entities:
         - during
       usedBy:
         - aiox-master
-        - analyst
         - architect
-        - data-engineer
         - pm
         - ux-design-expert
       dependencies:
@@ -935,8 +928,7 @@ entities:
         - next
         - story
         - task
-      usedBy:
-        - sm
+      usedBy: []
       dependencies:
         - po-master-checklist
         - component-generator.js
@@ -1002,8 +994,7 @@ entities:
         - test-suite-checklist.md
         - validation
         - (follow-up
-      usedBy:
-        - qa
+      usedBy: []
       dependencies:
         - component-generator.js
         - dev
@@ -1147,8 +1138,7 @@ entities:
         - 'task:'
         - (with
         - snapshot
-      usedBy:
-        - data-engineer
+      usedBy: []
       dependencies: []
       externalDeps: []
       plannedDeps:
@@ -1172,8 +1162,7 @@ entities:
         - 'task:'
         - supabase
         - project
-      usedBy:
-        - data-engineer
+      usedBy: []
       dependencies: []
       externalDeps: []
       plannedDeps:
@@ -1199,8 +1188,7 @@ entities:
         - modeling
         - 'task:'
         - session
-      usedBy:
-        - data-engineer
+      usedBy: []
       dependencies: []
       externalDeps: []
       plannedDeps:
@@ -1225,8 +1213,7 @@ entities:
         - 'task:'
         - migration
         - dry-run
-      usedBy:
-        - data-engineer
+      usedBy: []
       dependencies: []
       externalDeps: []
       plannedDeps:
@@ -1249,8 +1236,7 @@ entities:
         - env
         - check
         - 'task:'
-      usedBy:
-        - data-engineer
+      usedBy: []
       dependencies: []
       externalDeps: []
       plannedDeps:
@@ -1324,8 +1310,7 @@ entities:
         - 'task:'
         - data
         - safely
-      usedBy:
-        - data-engineer
+      usedBy: []
       dependencies: []
       externalDeps: []
       plannedDeps:
@@ -1350,8 +1335,7 @@ entities:
         - 'task:'
         - rls
         - template
-      usedBy:
-        - data-engineer
+      usedBy: []
       dependencies: []
       externalDeps: []
       plannedDeps:
@@ -1397,8 +1381,7 @@ entities:
         - rollback
         - 'task:'
         - database
-      usedBy:
-        - data-engineer
+      usedBy: []
       dependencies: []
       externalDeps: []
       plannedDeps:
@@ -1421,8 +1404,7 @@ entities:
         - run
         - sql
         - 'task:'
-      usedBy:
-        - data-engineer
+      usedBy: []
       dependencies: []
       externalDeps: []
       plannedDeps:
@@ -1469,8 +1451,7 @@ entities:
         - 'task:'
         - apply
         - data
-      usedBy:
-        - data-engineer
+      usedBy: []
       dependencies: []
       externalDeps: []
       plannedDeps:
@@ -1493,8 +1474,7 @@ entities:
         - smoke
         - test
         - 'task:'
-      usedBy:
-        - data-engineer
+      usedBy: []
       dependencies: []
       externalDeps: []
       plannedDeps:
@@ -1518,8 +1498,7 @@ entities:
         - 'task:'
         - create
         - database
-      usedBy:
-        - data-engineer
+      usedBy: []
       dependencies: []
       externalDeps: []
       plannedDeps:
@@ -1595,8 +1574,7 @@ entities:
         - 'task:'
         - ddl
         - ordering
-      usedBy:
-        - data-engineer
+      usedBy: []
       dependencies: []
       externalDeps: []
       plannedDeps:
@@ -2106,7 +2084,6 @@ entities:
         - (follow-up
       usedBy:
         - aiox-master
-        - analyst
         - architect
       dependencies: []
       externalDeps: []
@@ -2175,11 +2152,9 @@ entities:
       usedBy:
         - aiox-master
         - architect
-        - data-engineer
         - dev
         - pm
         - po
-        - sm
         - ux-design-expert
       dependencies:
         - qa
@@ -2337,8 +2312,7 @@ entities:
         - facilitate
         - brainstorming
         - session
-      usedBy:
-        - analyst
+      usedBy: []
       dependencies: []
       externalDeps: []
       plannedDeps:
@@ -3709,8 +3683,7 @@ entities:
         - console
         - check
         - task
-      usedBy:
-        - qa
+      usedBy: []
       dependencies: []
       externalDeps: []
       plannedDeps: []
@@ -3733,7 +3706,6 @@ entities:
         - request
         - task
       usedBy:
-        - qa
         - qa-loop
       dependencies:
         - qa-review-story
@@ -3760,8 +3732,7 @@ entities:
         - evidence
         - requirements
         - task
-      usedBy:
-        - qa
+      usedBy: []
       dependencies:
         - qa
       externalDeps: []
@@ -3784,8 +3755,7 @@ entities:
         - positive
         - detection
         - task
-      usedBy:
-        - qa
+      usedBy: []
       dependencies:
         - qa
       externalDeps: []
@@ -3838,8 +3808,7 @@ entities:
         - qa
         - gate
         - qa-gate
-      usedBy:
-        - qa
+      usedBy: []
       dependencies:
         - qa
         - devops
@@ -3873,8 +3842,7 @@ entities:
         - test-generation-checklist.md
         - validation
         - (follow-up
-      usedBy:
-        - qa
+      usedBy: []
       dependencies:
         - test-generator
         - coverage-analyzer
@@ -3902,8 +3870,7 @@ entities:
         - library
         - validation
         - task
-      usedBy:
-        - qa
+      usedBy: []
       dependencies:
         - context7
       externalDeps: []
@@ -3925,8 +3892,7 @@ entities:
         - migration
         - validation
         - task
-      usedBy:
-        - qa
+      usedBy: []
       dependencies: []
       externalDeps: []
       plannedDeps: []
@@ -3947,8 +3913,7 @@ entities:
         - nfr
         - assess
         - nfr-assess
-      usedBy:
-        - qa
+      usedBy: []
       dependencies: []
       externalDeps: []
       plannedDeps:
@@ -3977,8 +3942,7 @@ entities:
         - 10-phase
         - quality
         - assurance
-      usedBy:
-        - qa
+      usedBy: []
       dependencies:
         - qa
         - dev
@@ -4004,8 +3968,7 @@ entities:
         - aiox
         - developer
         - task
-      usedBy:
-        - qa
+      usedBy: []
       dependencies:
         - dependency-impact-analyzer
         - diff-generator
@@ -4035,7 +3998,6 @@ entities:
         - review-story
       usedBy:
         - qa-create-fix-request
-        - qa
         - qa-loop
       dependencies:
         - qa
@@ -4065,8 +4027,7 @@ entities:
         - risk
         - profile
         - risk-profile
-      usedBy:
-        - qa
+      usedBy: []
       dependencies: []
       externalDeps: []
       plannedDeps:
@@ -4092,8 +4053,7 @@ entities:
         - (with
         - code
         - quality
-      usedBy:
-        - qa
+      usedBy: []
       dependencies:
         - dev
         - qa
@@ -4118,8 +4078,7 @@ entities:
         - security
         - checklist
         - task
-      usedBy:
-        - qa
+      usedBy: []
       dependencies: []
       externalDeps: []
       plannedDeps: []
@@ -4142,8 +4101,7 @@ entities:
         - test
         - design
         - test-design
-      usedBy:
-        - qa
+      usedBy: []
       dependencies: []
       externalDeps: []
       plannedDeps:
@@ -4169,8 +4127,7 @@ entities:
         - trace
         - requirements
         - trace-requirements
-      usedBy:
-        - qa
+      usedBy: []
       dependencies:
         - po-master-checklist
       externalDeps: []
@@ -4423,8 +4380,7 @@ entities:
         - security
         - audit
         - 'task:'
-      usedBy:
-        - data-engineer
+      usedBy: []
       dependencies: []
       externalDeps: []
       plannedDeps:
@@ -4491,8 +4447,7 @@ entities:
         - setup
         - database
         - 'task:'
-      usedBy:
-        - data-engineer
+      usedBy: []
       dependencies: []
       externalDeps: []
       plannedDeps:
@@ -4752,7 +4707,6 @@ entities:
         - 'pipeline:'
         - specification
       usedBy:
-        - qa
         - spec-pipeline
       dependencies:
         - qa
@@ -4808,7 +4762,6 @@ entities:
         - dependencies
         - 'pipeline:'
       usedBy:
-        - analyst
         - spec-pipeline
       dependencies:
         - analyst
@@ -5240,8 +5193,7 @@ entities:
         - 'task:'
         - (rls
         - testing)
-      usedBy:
-        - data-engineer
+      usedBy: []
       dependencies: []
       externalDeps: []
       plannedDeps:
@@ -5899,8 +5851,7 @@ entities:
         - brainstorming
         - output
         - tmpl
-      usedBy:
-        - analyst
+      usedBy: []
       dependencies: []
       externalDeps: []
       plannedDeps: []
@@ -6031,7 +5982,6 @@ entities:
         - tmpl
       usedBy:
         - aiox-master
-        - analyst
       dependencies: []
       externalDeps: []
       plannedDeps: []
@@ -6281,8 +6231,7 @@ entities:
         - index
         - strategy
         - tmpl
-      usedBy:
-        - data-engineer
+      usedBy: []
       dependencies: []
       externalDeps: []
       plannedDeps: []
@@ -6304,7 +6253,6 @@ entities:
         - tmpl
       usedBy:
         - aiox-master
-        - analyst
       dependencies: []
       externalDeps: []
       plannedDeps: []
@@ -6324,8 +6272,7 @@ entities:
         - migration
         - plan
         - tmpl
-      usedBy:
-        - data-engineer
+      usedBy: []
       dependencies: []
       externalDeps: []
       plannedDeps: []
@@ -6528,7 +6475,6 @@ entities:
         - tmpl
       usedBy:
         - aiox-master
-        - analyst
       dependencies: []
       externalDeps: []
       plannedDeps: []
@@ -6548,8 +6494,7 @@ entities:
         - qa
         - gate
         - tmpl
-      usedBy:
-        - qa
+      usedBy: []
       dependencies: []
       externalDeps: []
       plannedDeps: []
@@ -6591,8 +6536,7 @@ entities:
         - rls
         - policies
         - tmpl
-      usedBy:
-        - data-engineer
+      usedBy: []
       dependencies: []
       externalDeps: []
       plannedDeps: []
@@ -6612,8 +6556,7 @@ entities:
         - schema
         - design
         - tmpl
-      usedBy:
-        - data-engineer
+      usedBy: []
       dependencies: []
       externalDeps: []
       plannedDeps: []
@@ -6680,8 +6623,6 @@ entities:
       usedBy:
         - aiox-master
         - po
-        - qa
-        - sm
       dependencies:
         - dev
         - architect
@@ -14270,21 +14211,7 @@ entities:
         - greenfield-service
         - greenfield-ui
         - spec-pipeline
-      dependencies:
-        - facilitate-brainstorming-session
-        - create-deep-research-prompt
-        - create-doc
-        - advanced-elicitation
-        - document-project
-        - spec-research-dependencies
-        - project-brief-tmpl.yaml
-        - market-research-tmpl.yaml
-        - competitor-analysis-tmpl.yaml
-        - brainstorming-output-tmpl.yaml
-        - google-workspace
-        - exa
-        - context7
-        - pattern-extractor.js
+      dependencies: []
       externalDeps: []
       plannedDeps: []
       lifecycle: production
@@ -14292,8 +14219,8 @@ entities:
         score: 0.3
         constraints: []
         extensionPoints: []
-      checksum: sha256:35150d764c6dc74bc02b61a4d613c9278e87ffb209403db23991339fdda4f8e2
-      lastVerified: '2026-05-18T05:34:46.445Z'
+      checksum: sha256:f01717a6c33f2e2ab9e1e84f928f2b646c77e606090a707b48da601ffc8cc6a7
+      lastVerified: '2026-05-18T20:48:56.190Z'
     architect:
       path: .aiox-core/development/agents/architect.md
       layer: L2
@@ -14385,35 +14312,7 @@ entities:
         - claude-rules
         - codex-rules
         - brownfield-discovery
-      dependencies:
-        - create-doc
-        - db-domain-modeling
-        - setup-database
-        - db-env-check
-        - db-bootstrap
-        - db-apply-migration
-        - db-dry-run
-        - db-seed
-        - db-snapshot
-        - db-rollback
-        - db-smoke-test
-        - security-audit
-        - analyze-performance
-        - db-policy-apply
-        - test-as-user
-        - db-verify-order
-        - db-load-csv
-        - db-run-sql
-        - execute-checklist
-        - create-deep-research-prompt
-        - schema-design-tmpl.yaml
-        - rls-policies-tmpl.yaml
-        - migration-plan-tmpl.yaml
-        - index-strategy-tmpl.yaml
-        - dba-predeploy-checklist
-        - dba-rollback-checklist
-        - database-design-checklist
-        - supabase-cli
+      dependencies: []
       externalDeps:
         - coderabbit
       plannedDeps:
@@ -14433,8 +14332,8 @@ entities:
         score: 0.3
         constraints: []
         extensionPoints: []
-      checksum: sha256:4b921018c23721c6f71a5d23b6495d254f260cd85406db5915f034a90d17c845
-      lastVerified: '2026-05-18T05:34:46.450Z'
+      checksum: sha256:78d1e92dc3de1f22029a8f69c5506f5ba9b1ecc33cb13b3baa9d110f7d47ebcf
+      lastVerified: '2026-05-18T20:48:56.194Z'
     dev:
       path: .aiox-core/development/agents/dev.md
       layer: L2
@@ -14815,31 +14714,7 @@ entities:
         - spec-pipeline
         - story-development-cycle
         - story-draft-checklist
-      dependencies:
-        - qa-create-fix-request
-        - qa-generate-tests
-        - qa-nfr-assess
-        - qa-gate
-        - qa-review-build
-        - qa-review-proposal
-        - qa-review-story
-        - qa-risk-profile
-        - qa-run-tests
-        - qa-test-design
-        - qa-trace-requirements
-        - create-suite
-        - spec-critique
-        - qa-library-validation
-        - qa-security-checklist
-        - qa-migration-validation
-        - qa-evidence-requirements
-        - qa-false-positive-detection
-        - qa-browser-console-check
-        - qa-gate-tmpl.yaml
-        - story-tmpl.yaml
-        - browser
-        - context7
-        - supabase
+      dependencies: []
       externalDeps:
         - coderabbit
         - git
@@ -14850,8 +14725,8 @@ entities:
         score: 0.3
         constraints: []
         extensionPoints: []
-      checksum: sha256:506a44a6828ce6e0bc2fc89aaaced9df54fefea293525e5c1ce2e3bc37661c90
-      lastVerified: '2026-05-18T05:34:46.459Z'
+      checksum: sha256:3d8025fce356369f9c6f6a3907e5bcf9839970cc7d34a868683e275eb6ef8b1f
+      lastVerified: '2026-05-18T20:48:56.195Z'
     sm:
       path: .aiox-core/development/agents/sm.md
       layer: L2
@@ -14877,14 +14752,7 @@ entities:
         - greenfield-service
         - greenfield-ui
         - story-development-cycle
-      dependencies:
-        - create-next-story
-        - execute-checklist
-        - correct-course
-        - story-tmpl.yaml
-        - story-draft-checklist
-        - clickup
-        - context7
+      dependencies: []
       externalDeps:
         - git
       plannedDeps: []
@@ -14893,8 +14761,8 @@ entities:
         score: 0.3
         constraints: []
         extensionPoints: []
-      checksum: sha256:b09334044d3ba581f5403d5d15e0d35c25e580634e712f24bb5a1bc73c9d1cf3
-      lastVerified: '2026-05-18T05:34:46.460Z'
+      checksum: sha256:2ecb292624d1232b10a180db8e86188fe2dfd198f1f707330c2423e9fed15804
+      lastVerified: '2026-05-18T20:48:56.197Z'
     squad-creator:
       path: .aiox-core/development/agents/squad-creator.md
       layer: L2
@@ -17000,7 +16868,6 @@ entities:
         - extractor
       usedBy:
         - extract-patterns
-        - analyst
       dependencies: []
       externalDeps: []
       plannedDeps: []
@@ -18558,7 +18425,6 @@ entities:
       usedBy:
         - environment-bootstrap
         - architect
-        - data-engineer
       dependencies: []
       externalDeps: []
       plannedDeps: []
@@ -18618,7 +18484,6 @@ entities:
         - browser
       usedBy:
         - dev
-        - qa
         - ux-design-expert
       dependencies: []
       externalDeps: []
@@ -18637,8 +18502,7 @@ entities:
       purpose: Entity at .aiox-core/infrastructure/tools/mcp/clickup.yaml
       keywords:
         - clickup
-      usedBy:
-        - sm
+      usedBy: []
       dependencies: []
       externalDeps: []
       plannedDeps: []
@@ -18658,12 +18522,9 @@ entities:
         - context7
       usedBy:
         - qa-library-validation
-        - analyst
         - architect
         - dev
         - po
-        - qa
-        - sm
         - squad-creator
       dependencies: []
       externalDeps: []
@@ -18702,7 +18563,6 @@ entities:
       keywords:
         - exa
       usedBy:
-        - analyst
         - architect
       dependencies: []
       externalDeps: []
@@ -18722,8 +18582,7 @@ entities:
       keywords:
         - google
         - workspace
-      usedBy:
-        - analyst
+      usedBy: []
       dependencies: []
       externalDeps: []
       plannedDeps: []
@@ -18762,7 +18621,6 @@ entities:
         - supabase
       usedBy:
         - dev
-        - qa
       dependencies: []
       externalDeps: []
       plannedDeps: []
@@ -18879,8 +18737,7 @@ entities:
         - database
         - design
         - checklist
-      usedBy:
-        - data-engineer
+      usedBy: []
       dependencies: []
       externalDeps: []
       plannedDeps: []
@@ -18901,8 +18758,7 @@ entities:
         - predeploy
         - checklist
         - pre-deploy
-      usedBy:
-        - data-engineer
+      usedBy: []
       dependencies: []
       externalDeps: []
       plannedDeps: []
@@ -18922,8 +18778,7 @@ entities:
         - dba
         - rollback
         - checklist
-      usedBy:
-        - data-engineer
+      usedBy: []
       dependencies: []
       externalDeps: []
       plannedDeps: []
@@ -19142,7 +18997,6 @@ entities:
         - checklist
       usedBy:
         - aiox-master
-        - sm
       dependencies:
         - dev
         - architect
