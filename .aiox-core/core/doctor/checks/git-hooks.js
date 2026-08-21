@@ -9,12 +9,22 @@
 
 const path = require('path');
 const fs = require('fs');
+const { isFrameworkSourceProject } = require('./port-denylist');
 
 const name = 'git-hooks';
 
 const EXPECTED_HOOKS = ['pre-commit', 'pre-push'];
 
 async function run(context) {
+  if (!isFrameworkSourceProject(context.projectRoot)) {
+    return {
+      check: name,
+      status: 'INFO',
+      message: 'Skipped: framework Git hooks apply only to the @aiox-squads/core source repository',
+      fixCommand: null,
+    };
+  }
+
   const huskyDir = path.join(context.projectRoot, '.husky');
 
   if (!fs.existsSync(huskyDir)) {

@@ -13,6 +13,28 @@ const fs = require('fs');
 
 const name = 'settings-json';
 
+function isFrameworkProtectionDisabled(context) {
+  const configPath = path.join(context.projectRoot, '.aiox-core', 'core-config.yaml');
+  if (!fs.existsSync(configPath)) return false;
+
+  try {
+    const lines = fs.readFileSync(configPath, 'utf8').split(/\r?\n/);
+    let inBoundary = false;
+    for (const line of lines) {
+      if (/^boundary:\s*(?:#.*)?$/.test(line)) {
+        inBoundary = true;
+        continue;
+      }
+      if (!inBoundary) continue;
+      if (/^\S/.test(line) && !/^#/.test(line)) break;
+      if (/^\s+frameworkProtection:\s*false\b/.test(line)) return true;
+    }
+  } catch (_error) {
+    return false;
+  }
+  return false;
+}
+
 /**
  * Checks that core-config.yaml boundary.protected paths are covered by deny rules.
  * Returns array of unprotected boundary paths.
@@ -90,6 +112,15 @@ async function run(context) {
   const denyCount = denyRules.length;
   const allowCount = allowRules.length;
 
+  if (isFrameworkProtectionDisabled(context)) {
+    return {
+      check: name,
+      status: 'INFO',
+      message: 'Boundary deny rules disabled by core-config.yaml (framework contributor mode)',
+      fixCommand: null,
+    };
+  }
+
   if (denyCount < 40) {
     return {
       check: name,
@@ -118,4 +149,4 @@ async function run(context) {
   };
 }
 
-module.exports = { name, run };
+module.exports = { name, run, isFrameworkProtectionDisabled };

@@ -8,7 +8,7 @@
 # - File types for categorization
 #
 version: 5.4.1
-generated_at: "2026-08-21T00:07:02.955Z"
+generated_at: "2026-08-21T00:29:09.420Z"
 generator: scripts/generate-install-manifest.js
 file_count: 1172
 files:
@@ -329,17 +329,17 @@ files:
     type: core
     size: 2092
   - path: core/doctor/checks/git-hooks.js
-    hash: sha256:3fe9411a64265c581952f40044b70cc21b324773f54e4b902e4ce390c976fa2f
+    hash: sha256:6ef433ee1861f13585532d2381d4f8a0e620d3f058d6a67630719f2038bfcf61
     type: core
-    size: 1029
+    size: 1341
   - path: core/doctor/checks/graph-dashboard.js
     hash: sha256:4c4a16ab33117169aac7e4e29d841eec4f28a076f6d93fb9d872749831a14a17
     type: core
     size: 1106
   - path: core/doctor/checks/hooks-claude-count.js
-    hash: sha256:026ddf0248819b89b1147e0876a2934e38e0113d3c6380d68a752d432060e7ec
+    hash: sha256:70deedb72888f07d59fa9e9f4e8d5a226adb58a9252f4b384dce1dca80ce4ebb
     type: core
-    size: 3348
+    size: 3538
   - path: core/doctor/checks/ide-sync.js
     hash: sha256:4ddd037b4ad18c4201ca1428a1044efd313e9d2721cd399aebd3c5043fd4e2d1
     type: core
@@ -357,17 +357,17 @@ files:
     type: core
     size: 2265
   - path: core/doctor/checks/port-denylist.js
-    hash: sha256:1d9adc2a4de1645734142b6de156be01336d8be98dffe47a41b187ffcf163991
+    hash: sha256:98d3fa33d00c846df4d3172ced9a8484bf48ed5242ee95bed56d0864c6ab25aa
     type: core
-    size: 1402
+    size: 2353
   - path: core/doctor/checks/rules-files.js
     hash: sha256:ec58342215cede634f50c5b3164155c4f27fd8070af176ec0e02e6deec6fb218
     type: core
     size: 1368
   - path: core/doctor/checks/settings-json.js
-    hash: sha256:bd26841b966fcfa003eca6f85416d4f877b9dcfea0e4017df9f2a97c14c33fbb
+    hash: sha256:277d614b85804337094f68dbdcc42f6e609d93ee51e239cc2cc20a0e057d3cc2
     type: core
-    size: 3286
+    size: 4205
   - path: core/doctor/checks/skills-count.js
     hash: sha256:811d904bde6d2ba4940f19cbe6a29cc12c5df6908ac95cb37bcb7add687fe4cc
     type: core

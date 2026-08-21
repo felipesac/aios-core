@@ -53,16 +53,20 @@ async function run(context) {
     };
   }
 
-  // Check registration in settings.local.json
-  const settingsLocalPath = path.join(context.projectRoot, '.claude', 'settings.local.json');
-  let registered = false;
+  // Hooks may be registered in the shared project settings or in the
+  // machine-local overlay. Accept both Claude Code configuration surfaces.
+  const settingsPaths = [
+    path.join(context.projectRoot, '.claude', 'settings.json'),
+    path.join(context.projectRoot, '.claude', 'settings.local.json'),
+  ];
+  const allHookCommands = [];
 
-  if (fs.existsSync(settingsLocalPath)) {
+  for (const settingsPath of settingsPaths) {
+    if (!fs.existsSync(settingsPath)) continue;
     try {
-      const settingsLocal = JSON.parse(fs.readFileSync(settingsLocalPath, 'utf8'));
-      const hooks = settingsLocal.hooks || {};
+      const settings = JSON.parse(fs.readFileSync(settingsPath, 'utf8'));
+      const hooks = settings.hooks || {};
       // Claude Code hooks schema: { EventName: [{ matcher, hooks: [{ type, command }] }] }
-      const allHookCommands = [];
       for (const entries of Object.values(hooks)) {
         if (!Array.isArray(entries)) continue;
         for (const entry of entries) {
@@ -76,18 +80,17 @@ async function run(context) {
           if (entry && typeof entry.command === 'string') allHookCommands.push(entry.command);
         }
       }
-      const hooksStr = allHookCommands.join('\n');
-
-      // Check if at least some hook files are referenced in settings
-      const referencedCount = hookFiles.filter(
-        (f) => hooksStr.includes(f.name) || hooksStr.includes(f.name.replace('.cjs', '')),
-      ).length;
-
-      registered = referencedCount > 0;
     } catch {
-      registered = false;
+      // A malformed optional settings file must not hide valid registration
+      // from the other configuration surface.
     }
   }
+
+  const hooksStr = allHookCommands.join('\n');
+  const referencedCount = hookFiles.filter(
+    (f) => hooksStr.includes(f.name) || hooksStr.includes(f.name.replace('.cjs', '')),
+  ).length;
+  const registered = referencedCount > 0;
 
   if (hookCount >= 2 && registered) {
     return {
