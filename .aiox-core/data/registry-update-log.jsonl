@@ -4,3 +4,7 @@
 {"timestamp":"2026-05-18T20:48:56.194Z","action":"change","path":".aiox-core/development/agents/data-engineer.md","trigger":"watcher"}
 {"timestamp":"2026-05-18T20:48:56.195Z","action":"change","path":".aiox-core/development/agents/qa.md","trigger":"watcher"}
 {"timestamp":"2026-05-18T20:48:56.197Z","action":"change","path":".aiox-core/development/agents/sm.md","trigger":"watcher"}
+{"timestamp":"2026-08-21T00:30:06.347Z","action":"change","path":".aiox-core/core/doctor/checks/git-hooks.js","trigger":"watcher"}
+{"timestamp":"2026-08-21T00:30:06.350Z","action":"change","path":".aiox-core/core/doctor/checks/hooks-claude-count.js","trigger":"watcher"}
+{"timestamp":"2026-08-21T00:30:06.353Z","action":"change","path":".aiox-core/core/doctor/checks/port-denylist.js","trigger":"watcher"}
+{"timestamp":"2026-08-21T00:30:06.354Z","action":"change","path":".aiox-core/core/doctor/checks/settings-json.js","trigger":"watcher"}

@@ -1,6 +1,6 @@
 metadata:
   version: 1.0.0
-  lastUpdated: '2026-08-10T22:57:44.852Z'
+  lastUpdated: '2026-08-21T00:30:06.371Z'
   entityCount: 846
   checksumAlgorithm: sha256
   resolutionRate: 100
@@ -11423,6 +11423,7 @@ entities:
         - port
         - denylist
       usedBy:
+        - git-hooks
         - doctor-checks-index
         - doctor-checks-port-denylist
         - framework-3way-diff
@@ -11978,13 +11979,14 @@ entities:
       path: .aiox-core/core/doctor/checks/git-hooks.js
       layer: L1
       type: module
-      purpose: Entity at .aiox-core/core/doctor/checks/git-hooks.js
+      purpose: Entity at .aiox-core\core\doctor\checks\git-hooks.js
       keywords:
         - git
         - hooks
       usedBy:
         - doctor-checks-index
-      dependencies: []
+      dependencies:
+        - port-denylist
       externalDeps: []
       plannedDeps: []
       lifecycle: production
@@ -11992,8 +11994,8 @@ entities:
         score: 0.4
         constraints: []
         extensionPoints: []
-      checksum: sha256:3fe9411a64265c581952f40044b70cc21b324773f54e4b902e4ce390c976fa2f
-      lastVerified: '2026-08-10T22:57:43.899Z'
+      checksum: sha256:6ef433ee1861f13585532d2381d4f8a0e620d3f058d6a67630719f2038bfcf61
+      lastVerified: '2026-08-21T00:30:06.345Z'
     graph-dashboard:
       path: .aiox-core/core/doctor/checks/graph-dashboard.js
       layer: L1
@@ -12018,7 +12020,7 @@ entities:
       path: .aiox-core/core/doctor/checks/hooks-claude-count.js
       layer: L1
       type: module
-      purpose: Entity at .aiox-core/core/doctor/checks/hooks-claude-count.js
+      purpose: Entity at .aiox-core\core\doctor\checks\hooks-claude-count.js
       keywords:
         - hooks
         - claude
@@ -12033,8 +12035,8 @@ entities:
         score: 0.4
         constraints: []
         extensionPoints: []
-      checksum: sha256:026ddf0248819b89b1147e0876a2934e38e0113d3c6380d68a752d432060e7ec
-      lastVerified: '2026-08-10T22:57:43.908Z'
+      checksum: sha256:70deedb72888f07d59fa9e9f4e8d5a226adb58a9252f4b384dce1dca80ce4ebb
+      lastVerified: '2026-08-21T00:30:06.350Z'
     ide-sync:
       path: .aiox-core/core/doctor/checks/ide-sync.js
       layer: L1
@@ -12137,7 +12139,7 @@ entities:
       path: .aiox-core/core/doctor/checks/port-denylist.js
       layer: L1
       type: module
-      purpose: Entity at .aiox-core/core/doctor/checks/port-denylist.js
+      purpose: Entity at .aiox-core\core\doctor\checks\port-denylist.js
       keywords:
         - port
         - denylist
@@ -12151,8 +12153,8 @@ entities:
         score: 0.4
         constraints: []
         extensionPoints: []
-      checksum: sha256:1d9adc2a4de1645734142b6de156be01336d8be98dffe47a41b187ffcf163991
-      lastVerified: '2026-08-10T22:57:43.925Z'
+      checksum: sha256:98d3fa33d00c846df4d3172ced9a8484bf48ed5242ee95bed56d0864c6ab25aa
+      lastVerified: '2026-08-21T00:30:06.352Z'
     rules-files:
       path: .aiox-core/core/doctor/checks/rules-files.js
       layer: L1
@@ -12178,7 +12180,7 @@ entities:
       path: .aiox-core/core/doctor/checks/settings-json.js
       layer: L1
       type: module
-      purpose: Entity at .aiox-core/core/doctor/checks/settings-json.js
+      purpose: Entity at .aiox-core\core\doctor\checks\settings-json.js
       keywords:
         - settings
         - json
@@ -12192,8 +12194,8 @@ entities:
         score: 0.4
         constraints: []
         extensionPoints: []
-      checksum: sha256:bd26841b966fcfa003eca6f85416d4f877b9dcfea0e4017df9f2a97c14c33fbb
-      lastVerified: '2026-08-10T22:57:43.932Z'
+      checksum: sha256:277d614b85804337094f68dbdcc42f6e609d93ee51e239cc2cc20a0e057d3cc2
+      lastVerified: '2026-08-21T00:30:06.354Z'
     skills-count:
       path: .aiox-core/core/doctor/checks/skills-count.js
       layer: L1
