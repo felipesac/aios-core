@@ -19,6 +19,7 @@ const path = require('path');
 const fs = require('fs-extra');
 const os = require('os');
 const crypto = require('crypto');
+const tar = require('tar');
 const { execFile } = require('child_process');
 const { promisify } = require('util');
 const { createSpinner, showSuccess, showError, showWarning, showInfo } = require('./feedback');
@@ -32,17 +33,75 @@ function stripWrappingQuotes(value) {
   return String(value || '').trim().replace(/^"(.*)"$/, '$1');
 }
 
+function resolveNpmExecPath(npmExecPath, fileExists = fs.existsSync) {
+  if (!npmExecPath || !/\.js$/i.test(npmExecPath)) {
+    return null;
+  }
+
+  const pathApi = npmExecPath.includes('\\') ? path.win32 : path.posix;
+  const basename = pathApi.basename(npmExecPath).toLowerCase();
+  if (basename === 'npm-cli.js' && fileExists(npmExecPath)) {
+    return npmExecPath;
+  }
+
+  if (basename === 'npx-cli.js') {
+    const npmCliPath = pathApi.join(pathApi.dirname(npmExecPath), 'npm-cli.js');
+    if (fileExists(npmCliPath)) {
+      return npmCliPath;
+    }
+  }
+
+  return null;
+}
+
+function resolveBundledNpmCliPath(execPath, fileExists) {
+  const pathApi = execPath.includes('\\') ? path.win32 : path.posix;
+  const candidate = pathApi.join(
+    pathApi.dirname(execPath),
+    'node_modules',
+    'npm',
+    'bin',
+    'npm-cli.js',
+  );
+  return fileExists(candidate) ? candidate : null;
+}
+
 function resolveNpmInvocation(options = {}) {
   const platform = options.platform || process.platform;
   const env = options.env || process.env;
   const execPath = options.execPath || process.execPath;
   const fileExists = options.fileExists || fs.existsSync;
   const npmExecPath = stripWrappingQuotes(env.npm_execpath);
+  const npmCliPath = resolveNpmExecPath(npmExecPath, fileExists);
 
-  if (npmExecPath && /\.js$/i.test(npmExecPath) && fileExists(npmExecPath)) {
+  if (npmCliPath) {
     return {
       command: execPath,
-      prefixArgs: [npmExecPath],
+      prefixArgs: [npmCliPath],
+      execOptions: {},
+    };
+  }
+
+  // `npm_execpath` is only set by npm/npx while THEY are the process that
+  // launched us (e.g. `npx aiox-core install`). It is NOT set when the user
+  // runs a globally-installed `aiox`/`aiox-core` bin directly (a very common
+  // path: `npm install -g aiox-core` then `aiox install`), which otherwise
+  // silently falls all the way through to the `npm.cmd` + `shell: true`
+  // branch below on every Windows machine.
+  //
+  // Node.js ships its own npm alongside node.exe on every officially
+  // supported install method (nodejs.org installer, nvm-windows, fnm).
+  // Prefer that bundled npm-cli.js and invoke it directly via
+  // `node npm-cli.js <args>` with a plain argv array — this avoids
+  // `cmd.exe`/batch-file argument re-parsing entirely, sidestepping the
+  // Windows quoting pitfalls that `npm.cmd` + `shell: true` is exposed to
+  // (e.g. a path ending in a backslash swallowing the closing quote and
+  // merging with the next argument).
+  const bundledNpmCliPath = resolveBundledNpmCliPath(execPath, fileExists);
+  if (bundledNpmCliPath) {
+    return {
+      command: execPath,
+      prefixArgs: [bundledNpmCliPath],
       execOptions: {},
     };
   }
@@ -115,6 +174,7 @@ function resolveLicenseServerUrl(rawUrl = DEFAULT_LICENSE_SERVER_URL) {
 
 const LICENSE_SERVER_URL = resolveLicenseServerUrl(process.env.AIOX_LICENSE_API_URL);
 const PASSWORD_RESET_URL = new URL('/reset-password', LICENSE_SERVER_URL).toString();
+const MACHINE_ID_HASH_PREFIX = 'aiox-pro-native-machine-id:v1:';
 
 /**
  * Inline License Client — lightweight HTTP client for pre-bootstrap license checks.
@@ -162,8 +222,26 @@ class InlineLicenseClient {
           try {
             const parsed = JSON.parse(data);
             if (res.statusCode >= 400) {
-              const err = new Error(parsed.message || `HTTP ${res.statusCode}`);
-              err.code = parsed.code;
+              // PRO-16/PRO-UX: the structured envelope nests fields under
+              // `error` ({ error: { code, message, message_pt, recovery_hint,
+              // support_code } }). Older shapes put them at the root. Read the
+              // nested body first (this is the root cause of the "HTTP 403"
+              // opaque message — the old code read parsed.message at the root,
+              // which is undefined for the structured envelope).
+              const errorBody =
+                parsed && parsed.error && typeof parsed.error === 'object'
+                  ? parsed.error
+                  : parsed;
+              const err = new Error(
+                (errorBody && errorBody.message) ||
+                  (parsed && parsed.message) ||
+                  `HTTP ${res.statusCode}`,
+              );
+              err.code = (errorBody && errorBody.code) || (parsed && parsed.code);
+              err.httpStatus = res.statusCode;
+              if (parsed && parsed.error) {
+                err.envelope = parsed; // full envelope for parseEnvelopeToAIOXError
+              }
               reject(err);
             } else {
               resolve(parsed);
@@ -252,12 +330,13 @@ class InlineLicenseClient {
     return this._request(
       'POST',
       '/api/v1/auth/activate-pro',
-      {
+      withMachineIdSource({
         accessToken: token,
         machineId,
         version,
         aioxCoreVersion: version,
-      },
+        aiosCoreVersion: version,
+      }),
       {
         // Preserve legacy compatibility with older server deployments.
         Authorization: `Bearer ${token}`,
@@ -275,7 +354,7 @@ class InlineLicenseClient {
    * @returns {Promise<Object>} Artifact descriptor with artifactUrl, sha256, sizeBytes
    */
   async getProArtifactUrl(token, request) {
-    return this._request('POST', '/api/v1/pro/artifact-url', request, {
+    return this._request('POST', '/api/v1/pro/artifact-url', withMachineIdSource(request), {
       Authorization: `Bearer ${token}`,
     });
   }
@@ -288,13 +367,17 @@ class InlineLicenseClient {
    * @returns {Promise<Object>} Activation result
    */
   async activate(licenseKey, machineId, version) {
-    return this._request('POST', '/api/v1/license/activate', {
-      key: licenseKey,
-      machineId,
-      aioxCoreVersion: version,
-      aiosCoreVersion: version,
-      version,
-    });
+    return this._request(
+      'POST',
+      '/api/v1/license/activate',
+      withMachineIdSource({
+        key: licenseKey,
+        machineId,
+        aioxCoreVersion: version,
+        aiosCoreVersion: version,
+        version,
+      }),
+    );
   }
 
   /**
@@ -567,11 +650,71 @@ function loadLicenseCache() {
  * @returns {string} SHA-256 machine fingerprint (64 hex chars)
  */
 function generateMachineId() {
+  const machineIdModule = loadProModule('machine-id');
+  if (machineIdModule && typeof machineIdModule.generateMachineId === 'function') {
+    return machineIdModule.generateMachineId();
+  }
+
   const licenseCryptoModule = loadProModule('license-crypto');
   if (licenseCryptoModule && typeof licenseCryptoModule.generateMachineId === 'function') {
     return licenseCryptoModule.generateMachineId();
   }
 
+  const nativeMachineId = generateNativeMachineId();
+  if (nativeMachineId) {
+    return nativeMachineId;
+  }
+
+  return generateLegacyMachineId();
+}
+
+/**
+ * Run `fn` with `process.stderr.write` temporarily silenced.
+ *
+ * `node-machine-id`'s Windows implementation shells out to `reg.exe` via
+ * Node's `child_process.execSync`, which — unless the caller overrides
+ * `stdio` — forwards the child's stderr straight to the parent's stderr by
+ * default. On machines where Group Policy disables the registry editing
+ * tools (common on school/corporate-managed Windows images), `reg.exe`
+ * prints a raw, OS-localized error (in whatever OEM codepage the console
+ * uses, which is why it can render as mojibake in a UTF-8 terminal) directly
+ * into our wizard output — even though the failure is already caught below
+ * and gracefully handled by falling back to `generateLegacyMachineId()`.
+ * There is nothing for the user to act on in that text, so we swallow it.
+ *
+ * @param {Function} fn - Synchronous function to run
+ * @returns {*} fn's return value
+ */
+function withSuppressedStderr(fn) {
+  const originalWrite = process.stderr.write;
+  process.stderr.write = () => true;
+  try {
+    return fn();
+  } finally {
+    process.stderr.write = originalWrite;
+  }
+}
+
+function generateNativeMachineId() {
+  const crypto = require('crypto');
+  try {
+    const { machineIdSync } = require('node-machine-id');
+    const nativeMachineId = withSuppressedStderr(() => machineIdSync(true));
+
+    if (!nativeMachineId || typeof nativeMachineId !== 'string') {
+      throw new Error('Native machine id unavailable');
+    }
+
+    return crypto
+      .createHash('sha256')
+      .update(`${MACHINE_ID_HASH_PREFIX}${nativeMachineId}`)
+      .digest('hex');
+  } catch {
+    return null;
+  }
+}
+
+function generateLegacyMachineId() {
   const crypto = require('crypto');
   const os = require('os');
   const components = [];
@@ -597,6 +740,39 @@ function generateMachineId() {
   }
 
   return crypto.createHash('sha256').update(components.join('|')).digest('hex');
+}
+
+/**
+ * @returns {'persisted'|'native'|'legacy'|null}
+ */
+function getMachineIdSource() {
+  const machineIdModule = loadProModule('machine-id');
+  if (machineIdModule && typeof machineIdModule.getMachineIdSource === 'function') {
+    return machineIdModule.getMachineIdSource();
+  }
+
+  const licenseCryptoModule = loadProModule('license-crypto');
+  if (licenseCryptoModule && typeof licenseCryptoModule.getMachineIdSource === 'function') {
+    return licenseCryptoModule.getMachineIdSource();
+  }
+
+  return null;
+}
+
+/**
+ * @param {Record<string, unknown>} payload
+ * @returns {Record<string, unknown>}
+ */
+function withMachineIdSource(payload) {
+  const machineIdSource = getMachineIdSource();
+  if (!machineIdSource) {
+    return payload;
+  }
+
+  return {
+    ...payload,
+    machineIdSource,
+  };
 }
 
 /**
@@ -781,41 +957,46 @@ async function downloadArtifactFile(artifactUrl, destinationPath, expectedSizeBy
   };
 }
 
+/**
+ * Extract the downloaded Pro artifact tarball into a scratch directory.
+ *
+ * This used to shell out to `npm install <tarball> --prefix <temp> ...` purely
+ * to unpack the `.tgz` — no dependency resolution was ever needed here (the
+ * synthetic `package.json` this function wrote declared zero dependencies,
+ * and every downstream consumer of the result only reads static files or
+ * requires modules with no external deps — see `persistLicenseCache`'s
+ * `license-cache.js` fallback, which only needs `fs`/`path`). Routing plain
+ * decompression through npm meant every one of npm's own failure modes
+ * (locating the npm binary, Windows `.cmd` + shell quoting, an ancestor
+ * `package.json`/workspace hijacking `--prefix`, npm version drift) became a
+ * failure mode for what is fundamentally `tar -x`. That's exactly the class
+ * of bug that broke Pro activation for a student on Windows (see the commit
+ * this replaces). Extracting the tarball directly with the `tar` package
+ * removes all of it.
+ *
+ * @param {string} artifactPath - Local path to the downloaded `.tgz`
+ * @param {string} tempRoot - Scratch directory to extract into
+ * @returns {Promise<string>} Absolute path to the extracted @aiox-squads/pro package
+ */
 async function extractProArtifactToTemp(artifactPath, tempRoot) {
   const installRoot = path.join(tempRoot, 'package-root');
-  await fs.ensureDir(installRoot);
-  await fs.writeJson(path.join(installRoot, 'package.json'), {
-    private: true,
-    dependencies: {},
-  });
+  const proSourceDir = path.join(installRoot, 'node_modules', '@aiox-squads', 'pro');
+  await fs.ensureDir(proSourceDir);
 
   try {
-    await runNpm(
-      [
-        'install',
-        artifactPath,
-        '--prefix',
-        installRoot,
-        '--workspaces=false',
-        '--include-workspace-root=false',
-        '--ignore-scripts',
-        '--no-audit',
-        '--no-fund',
-        '--no-save',
-        '--silent',
-      ],
-      {
-        cwd: installRoot,
-        timeout: PRO_ARTIFACT_INSTALL_TIMEOUT_MS,
-        maxBuffer: 1024 * 1024 * 10,
-      },
-    );
+    // npm tarballs (from `npm pack`/registry) always nest their contents
+    // under a single top-level `package/` directory; `strip: 1` removes
+    // that wrapper so the package's own files land directly in
+    // proSourceDir, matching what `npm install` used to produce there.
+    await tar.extract({
+      file: artifactPath,
+      cwd: proSourceDir,
+      strip: 1,
+    });
   } catch (error) {
-    const details = error.stderr || error.stdout || error.message;
-    throw new Error(`Failed to extract Pro artifact package: ${String(details).trim()}`);
+    throw new Error(`Failed to extract Pro artifact package: ${error.message}`);
   }
 
-  const proSourceDir = path.join(installRoot, 'node_modules', '@aiox-squads', 'pro');
   if (!(await fs.pathExists(path.join(proSourceDir, 'package.json')))) {
     throw new Error('Extracted Pro artifact did not contain @aiox-squads/pro package metadata.');
   }
@@ -823,6 +1004,22 @@ async function extractProArtifactToTemp(artifactPath, tempRoot) {
   return proSourceDir;
 }
 
+/**
+ * Install the Pro artifact tarball into the target project's own node_modules.
+ *
+ * Unlike `extractProArtifactToTemp()` above, this genuinely needs npm: the
+ * `@aiox-squads/pro` package declares real runtime dependencies (currently
+ * `node-machine-id` and `yaml` — see `pro/package.json`), and post-install
+ * Pro CLI commands (`aiox pro validate`, license activation, etc.) run with
+ * `process.cwd()` inside the target project and `require()` Pro's license
+ * modules from `targetDir/node_modules/@aiox-squads/pro/...`. Those modules
+ * resolve their own dependencies (e.g. `license-crypto.js` requiring
+ * `node-machine-id`) by walking up to `targetDir/node_modules/`, which only
+ * npm's real dependency resolution populates. A plain tar extraction here
+ * would leave those requires unresolved. `extractProArtifactToTemp()` never
+ * had this problem because nothing reads Pro's own dependencies out of its
+ * temp scratch directory — only static files get copied out of it.
+ */
 async function installProArtifactIntoTarget(artifactPath, targetDir) {
   await fs.ensureDir(targetDir);
 
@@ -854,7 +1051,11 @@ async function installProArtifactIntoTarget(artifactPath, targetDir) {
         '--no-fund',
         '--no-save',
         '--package-lock=false',
-        '--silent',
+        // `--silent` would hide npm's own error output, not just progress
+        // noise (see resolveNpmInvocation()/extractProArtifactToTemp()'s
+        // history above) — keep `--loglevel=error` so real failures here
+        // stay diagnosable.
+        '--loglevel=error',
       ],
       {
         cwd: targetDir,
@@ -2282,9 +2483,13 @@ module.exports = {
     resolveProSourceDir,
     InlineLicenseClient,
     generateMachineId,
+    generateNativeMachineId,
+    generateLegacyMachineId,
     persistLicenseCache,
     resolveLicenseServerUrl,
     resolveNpmInvocation,
+    resolveBundledNpmCliPath,
+    withSuppressedStderr,
     ensureKeyValidationParity,
     acquireProArtifactSourceDir,
     downloadArtifactFile,

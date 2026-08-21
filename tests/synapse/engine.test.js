@@ -109,7 +109,15 @@ jest.mock('../../.aiox-core/core/synapse/memory/memory-bridge', () => ({
 // Imports (after mocks)
 // ---------------------------------------------------------------------------
 
-const { SynapseEngine, PipelineMetrics, PIPELINE_TIMEOUT_MS } = require('../../.aiox-core/core/synapse/engine');
+const {
+  SynapseEngine,
+  PipelineMetrics,
+  PIPELINE_TIMEOUT_MS,
+  DEFAULT_PIPELINE_TIMEOUT_MS,
+  MAX_PIPELINE_TIMEOUT_MS,
+  SYNAPSE_PIPELINE_TIMEOUT_ENV,
+  resolvePipelineTimeoutMs,
+} = require('../../.aiox-core/core/synapse/engine');
 const contextTracker = require('../../.aiox-core/core/synapse/context/context-tracker');
 const formatter = require('../../.aiox-core/core/synapse/output/formatter');
 
@@ -254,6 +262,7 @@ describe('SynapseEngine', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    delete process.env[SYNAPSE_PIPELINE_TIMEOUT_ENV];
 
     // Default mocks: FRESH bracket with L0, L1, L2, L7
     contextTracker.estimateContextPercent.mockReturnValue(85);
@@ -273,6 +282,17 @@ describe('SynapseEngine', () => {
     const warnSpy = jest.spyOn(console, 'warn').mockImplementation();
     engine = new SynapseEngine('/fake/.synapse', { manifest: {} });
     warnSpy.mockRestore();
+
+    const coreMocks = {
+      0: mockLayerModules.L0,
+      1: mockLayerModules.L1,
+      2: mockLayerModules.L2,
+      3: mockLayerModules.L3,
+    };
+    for (const layer of engine.layers) {
+      const LayerClass = coreMocks[layer.layer];
+      if (LayerClass) layer._safeProcess = LayerClass.prototype._safeProcess;
+    }
   });
 
   describe('constructor', () => {
@@ -503,8 +523,168 @@ describe('SynapseEngine', () => {
   });
 
   describe('PIPELINE_TIMEOUT_MS constant', () => {
-    test('should be 100ms', () => {
+    test('default export remains 100ms (backward-compatible)', () => {
       expect(PIPELINE_TIMEOUT_MS).toBe(100);
+      expect(DEFAULT_PIPELINE_TIMEOUT_MS).toBe(100);
+      expect(MAX_PIPELINE_TIMEOUT_MS).toBe(30000);
+      expect(SYNAPSE_PIPELINE_TIMEOUT_ENV).toBe('AIOX_SYNAPSE_PIPELINE_TIMEOUT_MS');
+    });
+  });
+
+  describe('resolvePipelineTimeoutMs (CORE-SU.A1 / #798)', () => {
+    const originalEnv = process.env[SYNAPSE_PIPELINE_TIMEOUT_ENV];
+
+    afterEach(() => {
+      if (originalEnv === undefined) {
+        delete process.env[SYNAPSE_PIPELINE_TIMEOUT_ENV];
+      } else {
+        process.env[SYNAPSE_PIPELINE_TIMEOUT_ENV] = originalEnv;
+      }
+    });
+
+    test('uses default when no env and no config', () => {
+      delete process.env[SYNAPSE_PIPELINE_TIMEOUT_ENV];
+      expect(resolvePipelineTimeoutMs({})).toBe(100);
+      expect(resolvePipelineTimeoutMs(undefined)).toBe(100);
+    });
+
+    test('env wins over core-config synapse.pipelineTimeoutMs', () => {
+      process.env[SYNAPSE_PIPELINE_TIMEOUT_ENV] = '250';
+      expect(
+        resolvePipelineTimeoutMs({ synapse: { pipelineTimeoutMs: 500 } }),
+      ).toBe(250);
+    });
+
+    test('core-config used when env unset', () => {
+      delete process.env[SYNAPSE_PIPELINE_TIMEOUT_ENV];
+      expect(
+        resolvePipelineTimeoutMs({ synapse: { pipelineTimeoutMs: 750 } }),
+      ).toBe(750);
+    });
+
+    test('invalid env falls back to default and warns', () => {
+      const warn = jest.fn();
+      process.env[SYNAPSE_PIPELINE_TIMEOUT_ENV] = 'not-a-number';
+      expect(resolvePipelineTimeoutMs({}, { warn })).toBe(100);
+      expect(warn).toHaveBeenCalled();
+      expect(warn.mock.calls[0][0]).toMatch(/Invalid pipeline timeout/);
+      expect(warn.mock.calls[0][0]).toMatch(/AIOX_SYNAPSE_PIPELINE_TIMEOUT_MS/);
+    });
+
+    test.each([
+      ['0', 0],
+      ['-5', -5],
+      ['30001', 30001],
+      ['12.5', 12.5],
+      ['', ''],
+    ])('invalid value %j from config falls back to default', (raw, asNumber) => {
+      delete process.env[SYNAPSE_PIPELINE_TIMEOUT_ENV];
+      const warn = jest.fn();
+      // empty string env is ignored (falls through to config)
+      if (raw === '') {
+        expect(resolvePipelineTimeoutMs({ synapse: { pipelineTimeoutMs: 0 } }, { warn })).toBe(100);
+      } else {
+        expect(
+          resolvePipelineTimeoutMs({ synapse: { pipelineTimeoutMs: asNumber } }, { warn }),
+        ).toBe(100);
+      }
+      expect(warn).toHaveBeenCalled();
+    });
+
+    test('does not use AIOX_PIPELINE_TIMEOUT alias', () => {
+      delete process.env[SYNAPSE_PIPELINE_TIMEOUT_ENV];
+      process.env.AIOX_PIPELINE_TIMEOUT = '9999';
+      try {
+        expect(resolvePipelineTimeoutMs({})).toBe(100);
+      } finally {
+        delete process.env.AIOX_PIPELINE_TIMEOUT;
+      }
+    });
+  });
+
+  describe('process() — pipeline timeout soft-fail (CORE-SU.A1)', () => {
+    afterEach(() => {
+      jest.restoreAllMocks();
+    });
+
+    test('skips remaining active layers after budget and console.warns', async () => {
+      for (const layer of engine.layers) {
+        if (layer.layer === 0) layer._safeProcess = () => ({ rules: ['constitution'] });
+        if (layer.layer === 1) layer._safeProcess = () => ({ rules: ['global'] });
+        if (layer.layer === 2) layer._safeProcess = () => ({ rules: ['agent'] });
+      }
+      // Timeline: totalStart=0; first layer elapsed=0 → run; later checks=500ms → timeout
+      const timeline = [0n, 0n, 500_000_000n];
+      const nowNs = jest.fn(() => timeline.shift() ?? 500_000_000n);
+      const warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {});
+
+      const result = await engine.process('test', { prompt_count: 1 }, {
+        synapse: { pipelineTimeoutMs: 100 },
+        nowNs,
+      });
+
+      const perLayer = result.metrics.per_layer;
+      if (perLayer.constitution.status !== 'ok') {
+        throw new Error(
+          JSON.stringify({ perLayer, nowCalls: nowNs.mock.calls.length }, null, 2),
+        );
+      }
+      expect(perLayer.constitution.status).toBe('ok');
+      expect(perLayer.global.status).toBe('skipped');
+      expect(perLayer.global.reason).toBe('Pipeline timeout');
+      expect(perLayer.agent.status).toBe('skipped');
+      expect(perLayer.agent.reason).toBe('Pipeline timeout');
+
+      expect(warnSpy).toHaveBeenCalled();
+      const warnMsg = warnSpy.mock.calls.map((c) => c[0]).join(' ');
+      expect(warnMsg).toMatch(/\[synapse:engine\] Pipeline timeout/);
+      expect(warnMsg).toMatch(/budget 100ms/);
+      expect(warnMsg).toMatch(/global|agent/);
+
+      warnSpy.mockRestore();
+    });
+
+    test('with high budget all active layers (L0-L2) complete', async () => {
+      for (const layer of engine.layers) {
+        if (layer.layer === 0) layer._safeProcess = () => ({ rules: ['constitution'] });
+        if (layer.layer === 1) layer._safeProcess = () => ({ rules: ['global'] });
+        if (layer.layer === 2) layer._safeProcess = () => ({ rules: ['agent'] });
+      }
+      const nowNs = jest.fn(() => 0n);
+      const result = await engine.process('test', { prompt_count: 1 }, {
+        synapse: { pipelineTimeoutMs: 30000 },
+        nowNs,
+      });
+      const perLayer = result.metrics.per_layer;
+      if (perLayer.constitution.status !== 'ok') {
+        throw new Error(
+          JSON.stringify({ perLayer, nowCalls: nowNs.mock.calls.length }, null, 2),
+        );
+      }
+      expect(perLayer.constitution.status).toBe('ok');
+      expect(perLayer.global.status).toBe('ok');
+      expect(perLayer.agent.status).toBe('ok');
+      expect(result.metrics.layers_loaded).toBeGreaterThanOrEqual(3);
+    });
+
+    test('uses the injected clock for deterministic total duration', async () => {
+      for (const layer of engine.layers) {
+        if (layer.layer === 0) layer._safeProcess = () => ({ rules: ['constitution'] });
+        if (layer.layer === 1) layer._safeProcess = () => ({ rules: ['global'] });
+        if (layer.layer === 2) layer._safeProcess = () => ({ rules: ['agent'] });
+      }
+      const nowNs = jest
+        .fn()
+        .mockReturnValueOnce(1_000_000n)
+        .mockReturnValue(6_000_000n);
+
+      const result = await engine.process('test', { prompt_count: 1 }, {
+        synapse: { pipelineTimeoutMs: 30000 },
+        nowNs,
+      });
+
+      expect(result.metrics.total_ms).toBe(5);
+      expect(nowNs).toHaveBeenCalled();
     });
   });
 

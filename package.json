@@ -1,6 +1,6 @@
 {
   "name": "@aiox-squads/core",
-  "version": "5.2.7",
+  "version": "5.4.1",
   "description": "Synkra AIOX: AI-Orchestrated System for Full Stack Development - Core Framework",
   "bin": {
     "aiox": "bin/aiox.js",
@@ -58,6 +58,7 @@
   },
   "scripts": {
     "format": "prettier --write \"**/*.md\"",
+    "build": "node bin/utils/validate-publish.js",
     "test": "jest",
     "test:ci": "jest --runInBand --forceExit",
     "test:watch": "jest --watch",
@@ -96,6 +97,10 @@
     "setup:codex-skills:dry": "node .aiox-core/infrastructure/scripts/codex-skills-sync/bootstrap.js --dry-run",
     "validate:codex-skills": "node .aiox-core/infrastructure/scripts/codex-skills-sync/validate.js --strict",
     "validate:codex-skills:self-test": "node .aiox-core/infrastructure/scripts/codex-skills-sync/validate.js --strict --self-test",
+    "sync:skills:grok": "node .aiox-core/infrastructure/scripts/grok-skills-sync/index.js",
+    "sync:skills:grok:dry": "node .aiox-core/infrastructure/scripts/grok-skills-sync/index.js --dry-run",
+    "validate:skills:grok": "node .aiox-core/infrastructure/scripts/grok-skills-sync/validate.js --strict",
+    "validate:skills:grok:soft": "node .aiox-core/infrastructure/scripts/grok-skills-sync/validate.js",
     "repair:agent-references": "node .aiox-core/infrastructure/scripts/repair-agent-references.js",
     "validate:paths": "node .aiox-core/infrastructure/scripts/validate-paths.js",
     "validate:parity": "node .aiox-core/infrastructure/scripts/validate-parity.js",
@@ -105,7 +110,11 @@
     "validate:publish": "node bin/utils/validate-publish.js",
     "prepublishOnly": "node bin/utils/validate-publish.js && npm run generate:manifest && npm run validate:manifest",
     "prepare": "husky",
-    "validate:aiox-core-namespace": "node scripts/validate-aiox-core-namespace.js"
+    "validate:aiox-core-namespace": "node scripts/validate-aiox-core-namespace.js",
+    "validate:port-denylist": "node scripts/validate-port-denylist.js",
+    "diff:framework-3way": "node .aiox-core/infrastructure/scripts/framework-3way-diff.js",
+    "sdc": "node bin/aiox.js sdc",
+    "wave": "node bin/aiox.js wave"
   },
   "dependencies": {
     "@clack/prompts": "^0.11.0",
@@ -130,6 +139,7 @@
     "picocolors": "^1.1.1",
     "proper-lockfile": "^4.1.2",
     "semver": "^7.7.2",
+    "tar": "^7.5.7",
     "validator": "^13.15.15"
   },
   "keywords": [
@@ -164,6 +174,7 @@
   },
   "devDependencies": {
     "@semantic-release/changelog": "^6.0.3",
+    "@semantic-release/exec": "^7.1.0",
     "@semantic-release/git": "^10.0.1",
     "@types/jest": "^30.0.0",
     "@typescript-eslint/eslint-plugin": "^8.46.2",
