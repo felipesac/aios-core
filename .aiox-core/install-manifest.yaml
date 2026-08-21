@@ -8,7 +8,7 @@
 # - File types for categorization
 #
 version: 5.4.1
-generated_at: "2026-08-15T18:03:37.513Z"
+generated_at: "2026-08-21T00:07:02.955Z"
 generator: scripts/generate-install-manifest.js
 file_count: 1172
 files:
@@ -1393,9 +1393,9 @@ files:
     type: data
     size: 9590
   - path: data/entity-registry.yaml
-    hash: sha256:092e179bd47166b633ece3ca5998c87c31c0bba95423c977b6d32cfbb7147e2d
+    hash: sha256:38a3f4086954e9c290e576f4d92b5f6ce7250cbe4c6af9a2e2b386ee3a8625d1
     type: data
-    size: 596246
+    size: 593043
   - path: data/learned-patterns.yaml
     hash: sha256:24ac0b160615583a0ff783d3da8af80b7f94191575d6db2054ec8e10a3f945dc
     type: data
@@ -1553,9 +1553,9 @@ files:
     type: agent
     size: 1376
   - path: development/agents/qa.md
-    hash: sha256:42e0f57a5d2eaca345d074ec53100faabebd42047081325cde2123911aa88b00
+    hash: sha256:c5bcc70834e1ac413c56cdd8f071503034205fd0e594269669857014b10c81d5
     type: agent
-    size: 20220
+    size: 20389
   - path: development/agents/qa/MEMORY.md
     hash: sha256:eec482f057d09635940e9a46bdd6cbb677af12dc4deed64bf71196d551b93abf
     type: agent
